@@ -17,7 +17,7 @@
       }
     }, true);
   </script>
-<script defer src="https://js.sentry-cdn.com/2510c386e2467c8dc3aad62f23805e09.min.js" crossorigin="anonymous"></script>
+<script src="https://js.sentry-cdn.com/2510c386e2467c8dc3aad62f23805e09.min.js" crossorigin="anonymous"></script>
   <script>
     Sentry.onLoad(function() {
       Sentry.init({
@@ -57,7 +57,7 @@
     });
   </script>
   <title>Online Contraction Timer & 5-1-1 Rule - Pregnancy Week Tracker</title>
-  <meta name="description" content="Free contraction timer. Track duration and frequency of contractions to know when it's time to go to the hospital.. Enter your last period date to instantly find out how many weeks pregnant you are, your due date, baby's size and development this week. No sign-up required.">
+  <meta name="description" content="Free contraction timer. Track duration and frequency of contractions and the 5-1-1 rule. Stays in your browser with no sign-up required.">
   <meta name="msvalidate.01" content="FA7405A0B7623E8A404F74AE4952777C" />
   <link rel="canonical" href="https://www.pregnancyweektracker.com/contraction-timer.html">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=9">
@@ -73,8 +73,8 @@
   <meta property="og:image:height" content="1254">
   <meta property="og:image:secure_url" content="https://www.pregnancyweektracker.com/og-large.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Pregnancy Week Tracker — How Many Weeks Pregnant Am I?">
-  <meta name="twitter:description" content="Free, instant pregnancy week calculator. Baby development, due date, and what to prepare — week by week. No sign-up needed.">
+  <meta name="twitter:title" content="Online Contraction Timer & 5-1-1 Rule — Pregnancy Week Tracker">
+  <meta name="twitter:description" content="Free contraction timer. Track duration and frequency of contractions to know when it's time to go to the hospital.">
   <meta name="twitter:image" content="https://www.pregnancyweektracker.com/og-large.jpg">
 
   <!-- Google Fonts -->
@@ -915,6 +915,10 @@
       animation: alertShake 0.5s ease infinite alternate;
       display: none;
   }
+    .contraction-banner.developing {
+      background: #fffbeb; border-color: var(--warning);
+      color: #b45309; animation: none; font-weight: 700;
+  }
     @keyframes alertShake { from { transform: scale(1); } to { transform: scale(1.02); } }
 
     .encouragement {
@@ -1096,7 +1100,8 @@ a[data-tooltip] {
 #ctWaveContainer { height: 60px; position: relative; overflow: hidden; border-radius: 10px; background: rgba(244,63,94,0.03); border: 1px solid rgba(244,63,94,0.1); margin: 0 10px 10px 10px; }
 #ctWaveSvg { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; }
 #ctIntensityLabel { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-size: 0.75rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
-.btn-reset-secondary { padding: 12px; margin-top: 8px; opacity: 0.8; font-size: 0.9rem; }
+.btn-reset-secondary { padding: 12px; margin-top: 8px; opacity: 0.85; font-size: 0.9rem; background: transparent; color: var(--text-muted); border: 1px solid var(--border); box-shadow: none; }
+.btn-reset-secondary:hover { opacity: 1; background: var(--bg); color: var(--text); border-color: var(--primary); }
 .source-list { list-style: none; text-align: left; margin: 1rem 0 0; padding: 0; }
 .source-list li { margin: 0 0 0.75rem; line-height: 1.5; }
 .source-list li:last-child { margin-bottom: 0; }
@@ -1191,8 +1196,8 @@ a[data-tooltip] {
             </div>
           </div>
 
-          <button class="tool-btn-main btn-contraction-pulse" id="ctBtn" data-tooltip="Start tracking your contraction duration and frequency" onclick="ctToggle()">Start Timer (Contraction Started) ⏱️</button>
-          <button class="tool-btn-main btn-stop btn-reset-secondary" id="ctResetBtn" data-tooltip="Clear your contraction history" onclick="ctReset()">Reset Timer History</button>
+          <button type="button" class="tool-btn-main btn-contraction-pulse" id="ctBtn" data-tooltip="Start tracking your contraction duration and frequency" onclick="ctToggle()">Start Timer (Contraction Started) ⏱️</button>
+          <button type="button" class="tool-btn-main btn-reset-secondary" id="ctResetBtn" data-tooltip="Clear your contraction history" onclick="ctReset()">Reset Timer History</button>
 
           <div class="tool-history-list" id="ctHistory">
             <!-- History injected here -->
@@ -1296,7 +1301,6 @@ a[data-tooltip] {
     </div>
     <div class="footer-copy">
       © 2026 PregnancyWeekTracker. For informational purposes only — not medical advice.
-      <span class="footer-copy-extra">Also try: <a href="https://www.getniftyready.com">GetNiftyReady</a> · <a href="https://www.getatsready.com">GetATSReady</a></span>
     </div>
   </footer>
 
@@ -1307,7 +1311,7 @@ a[data-tooltip] {
 
   <!-- Image Modal -->
   <div id="imgModal" class="img-modal" tabindex="-1" role="dialog" aria-modal="true" onclick="closeImgModal()">
-    <img id="imgModalContent" class="img-modal-content" src="" alt="">
+    <img id="imgModalContent" class="img-modal-content" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
   </div>
 
   <script>

@@ -17,7 +17,7 @@
       }
     }, true);
   </script>
-<script defer src="https://js.sentry-cdn.com/2510c386e2467c8dc3aad62f23805e09.min.js" crossorigin="anonymous"></script>
+<script src="https://js.sentry-cdn.com/2510c386e2467c8dc3aad62f23805e09.min.js" crossorigin="anonymous"></script>
   <script>
     Sentry.onLoad(function() {
       Sentry.init({
@@ -57,7 +57,7 @@
     });
   </script>
   <title>Fun Baby Gender Predictor Quiz - Pregnancy Week Tracker</title>
-  <meta name="description" content="Try the old wives tales! Chinese gender calendar, Ramzi theory, cravings and more in one fun baby gender predictor.. Enter your last period date to instantly find out how many weeks pregnant you are, your due date, baby's size and development this week. No sign-up required.">
+  <meta name="description" content="Try the old wives' tales! Chinese gender calendar, Ramzi theory, cravings, ring test, and more in one fun baby gender predictor quiz. For entertainment only.">
   <meta name="msvalidate.01" content="FA7405A0B7623E8A404F74AE4952777C" />
   <link rel="canonical" href="https://www.pregnancyweektracker.com/gender-predictor.html">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=9">
@@ -73,8 +73,8 @@
   <meta property="og:image:height" content="1254">
   <meta property="og:image:secure_url" content="https://www.pregnancyweektracker.com/og-large.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Pregnancy Week Tracker — How Many Weeks Pregnant Am I?">
-  <meta name="twitter:description" content="Free, instant pregnancy week calculator. Baby development, due date, and what to prepare — week by week. No sign-up needed.">
+  <meta name="twitter:title" content="Fun Baby Gender Predictor Quiz — Pregnancy Week Tracker">
+  <meta name="twitter:description" content="Chinese gender calendar, Ramzi theory, cravings and more in one fun baby gender predictor quiz.">
   <meta name="twitter:image" content="https://www.pregnancyweektracker.com/og-large.jpg">
 
   <!-- Google Fonts -->
@@ -1210,7 +1210,6 @@ a[data-tooltip] {
           </div>
           <div class="gp-hint">Ancient Chinese folk method · ~50% accurate</div>
         </div>
-      </div>
 
         <!-- Ramzi Theory -->
         <div class="gender-input-card">
@@ -1246,7 +1245,7 @@ a[data-tooltip] {
         </div>
       </div>
 
-        <button class="btn-predict" data-tooltip="Calculate the probable gender based on traditional methods" onclick="predictGender()">🔮 Predict Baby's Gender</button>
+        <button type="button" class="btn-predict" data-tooltip="Calculate the probable gender based on traditional methods" onclick="predictGender()">🔮 Predict Baby's Gender</button>
         <div id="genderResult" class="gender-result"></div>
 
         <div class="india-callout">
@@ -1314,7 +1313,6 @@ a[data-tooltip] {
     </div>
     <div class="footer-copy">
       © 2026 PregnancyWeekTracker. For informational purposes only — not medical advice.
-      <span class="footer-copy-extra">Also try: <a href="https://www.getniftyready.com">GetNiftyReady</a> · <a href="https://www.getatsready.com">GetATSReady</a></span>
     </div>
   </footer>
 
@@ -1325,7 +1323,7 @@ a[data-tooltip] {
 
   <!-- Image Modal -->
   <div id="imgModal" class="img-modal" tabindex="-1" role="dialog" aria-modal="true" onclick="closeImgModal()">
-    <img id="imgModalContent" class="img-modal-content" src="" alt="">
+    <img id="imgModalContent" class="img-modal-content" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
   </div>
 
   <script>

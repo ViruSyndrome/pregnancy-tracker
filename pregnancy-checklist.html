@@ -576,23 +576,24 @@
     </div>
   </main>
 
-  <footer class="footer-global no-print">
-    <div style="max-width:900px; margin:0 auto; padding: 40px 20px; text-align:center; color: var(--text-muted);">
-      <div style="margin-bottom: 16px;">
-        <a href="/" style="color:var(--text-muted); text-decoration:none; margin: 0 10px;">Home</a>
-        <a href="about.html" style="color:var(--text-muted); text-decoration:none; margin: 0 10px;">About</a>
-        <a href="contact.html" style="color:var(--text-muted); text-decoration:none; margin: 0 10px;">Contact</a>
-        <a href="privacy.html" style="color:var(--text-muted); text-decoration:none; margin: 0 10px;">Privacy Policy</a>
-      </div>
-      <p style="font-size: 0.9rem;">© 2026 PregnancyWeekTracker.com. All rights reserved. <br>Disclaimer: This site is for educational purposes only and does not provide medical advice.</p>
-    </div>
-  </footer>
-
   <script>
-    // Load saved state
+    function getLegacyKey(el) {
+      const text = (el.querySelector('.checklist-text').innerText || el.querySelector('.checklist-text').textContent || '').substring(0, 40);
+      return 'pwt_chk_' + btoa(encodeURIComponent(text)).substring(0, 20);
+    }
+
     function getKey(el) {
-      const text = el.querySelector('.checklist-text').innerText.substring(0,40);
-      return 'pwt_chk_' + btoa(encodeURIComponent(text)).substring(0,20);
+      const raw = (el.querySelector('.checklist-text').textContent || '').replace(/\s+/g, ' ').trim();
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < raw.length; i++) {
+        const c = raw.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (c + i);
+        h2 = Math.imul(h2, 0x01000193);
+      }
+      return 'pwt_chk_' + (h1 >>> 0).toString(36) + '_' + (h2 >>> 0).toString(36);
     }
     
     function toggle(el) {
@@ -615,10 +616,29 @@
       document.getElementById('progressLabel').textContent = doneCount === 0 ? 'Check items off as you complete them!' : `${doneCount} of ${total} tasks done — you're doing great! 🌟`;
     }
     
-    // Restore saved state on load
+    // Restore saved state on load (migrate non-colliding legacy keys once)
     document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('.checklist-item').forEach(el => {
-        if (localStorage.getItem(getKey(el)) === '1') {
+      const items = Array.from(document.querySelectorAll('.checklist-item'));
+      const legacyCounts = {};
+      items.forEach(el => {
+        try {
+          const lk = getLegacyKey(el);
+          legacyCounts[lk] = (legacyCounts[lk] || 0) + 1;
+        } catch (e) {}
+      });
+      items.forEach(el => {
+        const key = getKey(el);
+        let val = localStorage.getItem(key);
+        if (val === null) {
+          try {
+            const lk = getLegacyKey(el);
+            if (legacyCounts[lk] === 1 && localStorage.getItem(lk) === '1') {
+              localStorage.setItem(key, '1');
+              val = '1';
+            }
+          } catch (e) {}
+        }
+        if (val === '1') {
           el.classList.add('done');
         }
       });
@@ -626,9 +646,7 @@
     });
   </script>
 
-  
-
-  <footer class="footer">
+  <footer class="footer no-print">
     <div class="footer-inner">
       <div>
         <div class="footer-brand">PregnancyWeekTracker</div>

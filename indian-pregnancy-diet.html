@@ -7,6 +7,8 @@
   <meta name="description" content="A complete trimester-by-trimester Indian pregnancy diet chart. Learn which traditional Indian foods are safe, which to avoid, and the best nutrition for you and your baby.">
   <meta name="msvalidate.01" content="FA7405A0B7623E8A404F74AE4952777C" />
   <link rel="canonical" href="https://www.pregnancyweektracker.com/indian-pregnancy-diet.html">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=10">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta property="og:title" content="The Indian Pregnancy Diet Guide">
   <meta property="og:description" content="A complete trimester-by-trimester Indian pregnancy diet chart. Learn which traditional Indian foods are safe and which to avoid.">
   <meta property="og:type" content="article">
@@ -128,24 +130,24 @@
 
       <div class="product-card">
         <div class="product-img-wrap">
-          <img src="https://m.media-amazon.com/images/P/B0032RPUZ4.01._SCMZZZZZZZ_.jpg" alt="Prenatal Vitamins">
+          <img src="https://m.media-amazon.com/images/P/B0032RPUZ4.01._SCMZZZZZZZ_.jpg" alt="Prenatal Vitamins" data-fallback-src="assets/affiliate-icons/vitamins.svg" data-fallback-tried="0" onerror="handleAffiliateImageFallback(this)" onload="validateAffiliateImage(this)">
         </div>
         <div class="product-info">
           <h4>Comprehensive Prenatal Vitamins</h4>
           <p>A daily prenatal multivitamin ensures you and your baby get the essential Folic Acid, Iron, and Vitamin D that might be missing from your diet.</p>
-          <a href="#" class="btn-buy amazon-dynamic-link" data-asin="B0032RPUZ4">Check Price on Amazon</a>
+          <a href="https://www.amazon.com/dp/B0032RPUZ4?tag=pregnancywe08-20" target="_blank" rel="sponsored noopener noreferrer" class="btn-buy amazon-dynamic-link" data-asin="B0032RPUZ4">Check Price on Amazon</a>
           <span style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:5px;">#ad</span>
         </div>
       </div>
 
       <div class="product-card">
         <div class="product-img-wrap">
-          <img src="https://m.media-amazon.com/images/P/B01EKX7M8Q.01._SCMZZZZZZZ_.jpg" alt="Pregnancy Pillow">
+          <img src="https://m.media-amazon.com/images/P/B01EKX7M8Q.01._SCMZZZZZZZ_.jpg" alt="Pregnancy Pillow" data-fallback-src="assets/affiliate-icons/pillow.svg" data-fallback-tried="0" onerror="handleAffiliateImageFallback(this)" onload="validateAffiliateImage(this)">
         </div>
         <div class="product-info">
           <h4>Maternity Sleeping Pillow</h4>
           <p>Not a food, but essential for digestion! Sleeping on your left side with a pregnancy pillow improves blood flow to the baby and reduces acid reflux after heavy meals.</p>
-          <a href="#" class="btn-buy amazon-dynamic-link" data-asin="B01EKX7M8Q">Check Price on Amazon</a>
+          <a href="https://www.amazon.com/dp/B01EKX7M8Q?tag=pregnancywe08-20" target="_blank" rel="sponsored noopener noreferrer" class="btn-buy amazon-dynamic-link" data-asin="B01EKX7M8Q">Check Price on Amazon</a>
           <span style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:5px;">#ad</span>
         </div>
       </div>
@@ -167,8 +169,30 @@
         <h4>Tools</h4>
         <ul>
           <li><a href="/">Pregnancy Week Tracker</a></li>
+          <li><a href="/#all-weeks">Week by Week Guide</a></li>
           <li><a href="kick-counter.html">Baby Kick Counter</a></li>
           <li><a href="contraction-timer.html">Contraction Timer</a></li>
+          <li><a href="gender-predictor.html">Fun Gender Predictor</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <h4>Guides</h4>
+        <ul>
+          <li><a href="pregnancy-guide.html">Pregnancy Guide</a></li>
+          <li><a href="pregnancy-checklist.html">Printable Checklist</a></li>
+          <li><a href="trimester-planner.html">Trimester Planner</a></li>
+          <li><a href="hospital-bag-guide.html">Hospital Bag Guide</a></li>
+          <li><a href="indian-pregnancy-diet.html">Indian Pregnancy Diet</a></li>
+          <li><a href="baby-names-guide.html">Baby Names Guide</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <h4>Info</h4>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="terms.html">Terms of Use</a></li>
         </ul>
       </div>
     </div>
@@ -188,6 +212,11 @@
           if (asin && locale.domain && locale.tag) {
             link.href = 'https://www.' + locale.domain + '/dp/' + asin + '?tag=' + locale.tag;
           }
+        });
+      }
+      if (typeof validateAffiliateImage === 'function') {
+        document.querySelectorAll('.product-img-wrap img').forEach(function(img) {
+          if (img.complete) validateAffiliateImage(img);
         });
       }
     });

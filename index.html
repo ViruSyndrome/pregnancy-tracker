@@ -19,7 +19,7 @@
       }
     }, true);
   </script>
-<script defer src="https://js.sentry-cdn.com/2510c386e2467c8dc3aad62f23805e09.min.js" crossorigin="anonymous"></script>
+<script src="https://js.sentry-cdn.com/2510c386e2467c8dc3aad62f23805e09.min.js" crossorigin="anonymous"></script>
   <script>
     Sentry.onLoad(function() {
       Sentry.init({
@@ -223,6 +223,7 @@
       <a href="hospital-bag-guide.html"><strong>Hospital bag</strong><span>A packing list for later weeks.</span></a>
       <a href="pregnancy-checklist.html"><strong>Checklist</strong><span>Simple prep, no account.</span></a>
       <a href="indian-pregnancy-diet.html"><strong>Food guide</strong><span>General eating notes, not a diet plan.</span></a>
+      <a href="baby-names-guide.html"><strong>Baby names</strong><span>2026 naming trends &amp; tips.</span></a>
     </div>
   </section>
 
@@ -247,35 +248,9 @@
       </button>
     </div>
     <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(239, 68, 68, 0.05); border-left: 3px solid var(--danger); border-radius: 4px; font-size: 0.85rem; color: var(--text-muted); text-align: left;">
-      <strong>Medical Disclaimer:</strong> This calculator provides estimates based on standard 280-day gestational models. Only 4% of babies are born on their exact due date. Always consult your healthcare provider or obstetrician for medical advice and accurate dating via ultrasound.
+      <strong>Medical Disclaimer:</strong> This calculator provides estimates based on standard 280-day gestational models. Only about 5% of babies are born on their exact due date. Always consult your healthcare provider or obstetrician for medical advice and accurate dating via ultrasound.
     </div>
   </div> <!-- END OF resultPanel -->
-
-  <!-- AdSense Banner -->
-  <div class="ad-slot" style="margin: 32px auto; text-align: center; max-width: 800px; display: block; width: 100%; min-height: 90px;">
-              <ins class="adsbygoogle"
-                   style="display:block;width:100%;min-height:90px"
-                   data-ad-client="ca-pub-2959862133855422"
-                   data-ad-format="auto"
-                   data-full-width-responsive="true"></ins>
-              <script>
-               (function () {
-                 var tries = 0;
-                 var slot = document.currentScript && document.currentScript.previousElementSibling;
-                 function pushWhenReady() {
-                   if (!slot || !slot.classList || !slot.classList.contains('adsbygoogle')) return;
-                   if (slot.getAttribute('data-ad-status') || slot.getAttribute('data-adsbygoogle-status')) return;
-                   if (slot.offsetWidth > 0) {
-                     try { (adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-                     return;
-                   }
-                   if (++tries < 24) setTimeout(pushWhenReady, 250);
-                 }
-                 if (document.readyState === 'complete') pushWhenReady();
-                 else window.addEventListener('load', pushWhenReady);
-               })();
-             </script>
-            </div>
 
   <div class="container content-container">
     <!--  Growth Curve & Size Visualizer  -->
@@ -438,8 +413,12 @@
       <div class="footer-links">
         <h4>Guides</h4>
         <ul>
+          <li><a href="pregnancy-guide.html">Pregnancy Guide</a></li>
           <li><a href="pregnancy-checklist.html">Printable Checklist</a></li>
           <li><a href="trimester-planner.html">Trimester Planner</a></li>
+          <li><a href="hospital-bag-guide.html">Hospital Bag Guide</a></li>
+          <li><a href="indian-pregnancy-diet.html">Indian Pregnancy Diet</a></li>
+          <li><a href="baby-names-guide.html">Baby Names Guide</a></li>
           <li><a href="due-date-explainer.html">Due Date Explainer</a></li>
           <li><a href="fetal-movement-guide.html">Fetal Movement Guide</a></li>
         </ul>
@@ -458,7 +437,7 @@
 
   <!-- Image Modal -->
   <div id="imgModal" class="img-modal" tabindex="-1" role="dialog" aria-modal="true" onclick="closeImgModal()">
-    <img id="imgModalContent" class="img-modal-content" src="" alt="">
+    <img id="imgModalContent" class="img-modal-content" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
   </div>
 
   <script>

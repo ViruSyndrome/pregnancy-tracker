@@ -193,99 +193,7 @@ function lsDel(key)                  { return _ls.del(key); }
     return wLabel + ' and ' + dLabel;
   }
 
-  // ─────────────────────────────────────────────────────────
-  //  REAL PHOTO IMAGE SYSTEM — Wikipedia thumbnails via API
-  //  Falls back to OpenMoji SVG → native emoji
-  // ─────────────────────────────────────────────────────────
-
-  // Map week number → Wikipedia article title to query for a photo
-  const WEEK_WIKI = {
-    1:  'Fertilisation',       2:  'Zygote',
-    3:  'Blastocyst',          4:  'Poppy seed',
-    5:  'Sesame',              6:  'Pea',
-    7:  'Blueberry',           8:  'Raspberry',
-    9:  'Grape',               10: 'Kumquat',
-    11: 'Lime (fruit)',        12: 'Plum',
-    13: 'Peach',               14: 'Lemon',
-    15: 'Apple',               16: 'Avocado',
-    17: 'Pear',                18: 'Bell pepper',
-    19: 'Mango',               20: 'Banana',
-    21: 'Carrot',              22: 'Coconut',
-    23: 'Grapefruit',          24: 'Sweet corn',
-    25: 'Turnip',              26: 'Lettuce',
-    27: 'Cauliflower',         28: 'Eggplant',
-    29: 'Cucumber',            30: 'Cabbage',
-    31: 'Coconut',             32: 'Butternut squash',
-    33: 'Pineapple',           34: 'Cantaloupe',
-    35: 'Honeydew (melon)',    36: 'Romaine lettuce',
-    37: 'Rhubarb',             38: 'Winter melon',
-    39: 'Watermelon',          40: 'Pumpkin',
-    41: 'Jackfruit',           42: 'Durian'
-};
-
-  // Cache: week number → confirmed thumbnail URL (populated by loadWeekImages)
-  var WIKI_IMGS = {};
-  var _wikiLoaded = false;
-  var _wikiPending = []; // callbacks waiting for load to finish
-
-  function loadWeekImages() {
-    if (_wikiLoaded) return Promise.resolve();
-    return new Promise(function(resolve) {
-      _wikiPending.push(resolve);
-      if (_wikiPending.length > 1) return; // already in flight
-
-      // De-duplicate titles and build batch query (Wikipedia supports up to 50 titles with |)
-      var uniqueTitles = [];
-      var seen = {};
-      Object.values(WEEK_WIKI).forEach(function(t) {
-        if (!seen[t]) { seen[t] = true; uniqueTitles.push(t); }
-    });
-
-      var url = 'https://en.wikipedia.org/w/api.php?action=query&titles=' +
-        uniqueTitles.map(encodeURIComponent).join('|') +
-        '&prop=pageimages&piprop=thumbnail&pithumbsize=200&format=json&origin=*';
-
-      fetch(url)
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          // Build title → img URL map (normalised titles may differ from query)
-          var titleMap = {};
-          var pages = data.query.pages;
-          // Handle normalisation redirects
-          var norm = {};
-          if (data.query.normalized) {
-            data.query.normalized.forEach(function(n) { norm[n.from] = n.to; });
-        }
-          if (data.query.redirects) {
-            data.query.redirects.forEach(function(rd) { norm[rd.from] = rd.to; });
-        }
-          Object.values(pages).forEach(function(pg) {
-            if (pg.thumbnail) titleMap[pg.title] = pg.thumbnail.source;
-        });
-
-          // Populate WIKI_IMGS by week
-          Object.keys(WEEK_WIKI).forEach(function(wk) {
-            var rawTitle = WEEK_WIKI[wk];
-            var resolvedTitle = norm[rawTitle] || rawTitle;
-            if (titleMap[resolvedTitle]) {
-              WIKI_IMGS[wk] = titleMap[resolvedTitle];
-          } else if (titleMap[rawTitle]) {
-              WIKI_IMGS[wk] = titleMap[rawTitle];
-          }
-        });
-      })
-        .catch(function() { /* Silently fall back to emoji on network error */ })
-        .finally(function() {
-          _wikiLoaded = true;
-          _wikiPending.forEach(function(cb) { cb(); });
-          _wikiPending = [];
-      });
-  });
-}
-
-  // Call once on page load so images are ready before user taps a week
-  // Wikipedia loading disabled
-  // loadWeekImages();
+  // Week images use local assets/week-photos/*.webp with OpenMoji SVG fallback.
 
   // Photo-based scale view disabled for now
   const AI_SCALE_WEEKS = [];
@@ -1310,19 +1218,14 @@ function lsDel(key)                  { return _ls.del(key); }
     var todayYmd = formatDateInput(today);
     if (lmpDateEl) lmpDateEl.max = todayYmd;
     if (dueDateEl) {
-      dueDateEl.min = formatDateInput(new Date(today.getTime() - 28 * 24 * 60 * 60 * 1000));
-      dueDateEl.max = formatDateInput(new Date(today.getTime() + 308 * 24 * 60 * 60 * 1000));
+      dueDateEl.min = formatDateInput(addDaysLocal(today, -28));
+      dueDateEl.max = formatDateInput(addDaysLocal(today, 280));
     }
     ['conceptionDate', 'ivf3Date', 'ivf5Date'].forEach(function(id) {
       var el = document.getElementById(id);
       if (el) el.max = todayYmd;
     });
 
-    // Wait for Wikipedia images to load, then render timeline with real photos
-    loadWeekImages().then(function() {
-      renderWeeksTimeline(null);
-  });
-    // Also render immediately with fallback emojis (will be replaced once images load)
     renderWeeksTimeline(null);
     renderFAQ();
     
@@ -1444,20 +1347,18 @@ function lsDel(key)                  { return _ls.del(key); }
     var lmpDate;
     var dueDate;
     var cycleLenEl = document.getElementById('cycleLen');
-    var cycleLen = parseInt(cycleLenEl && cycleLenEl.value, 10) || 28;
+    var cycleLen = 28;
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var conceptionYmd = '';
     var transferYmd = '';
 
-    if (currentMode === 'lmp' || currentMode === 'due') {
+    if (currentMode === 'lmp') {
+      cycleLen = parseInt(cycleLenEl && cycleLenEl.value, 10) || 28;
       if (cycleLen < 20 || cycleLen > 45) {
         if (cycleLenEl) cycleLenEl.focus();
         setCalcError('Please enter a realistic cycle length between 20 and 45 days.');
         return;
       }
-    }
-
-    if (currentMode === 'lmp') {
       var lmpVal = document.getElementById('lmpDate') && document.getElementById('lmpDate').value;
       if (!lmpVal) {
         if (document.getElementById('lmpDate')) document.getElementById('lmpDate').focus();
@@ -1482,13 +1383,14 @@ function lsDel(key)                  { return _ls.del(key); }
         setCalcError('Please enter a valid due date (YYYY-MM-DD).');
         return;
       }
-      if (calendarDaysBetween(today, enteredDue) > 315) {
+      if (calendarDaysBetween(today, enteredDue) > 280) {
         if (document.getElementById('dueDate')) document.getElementById('dueDate').focus();
-        setCalcError('Please enter a due date within the next 45 weeks.');
+        setCalcError('Due date cannot be more than 40 weeks ahead.');
         return;
       }
-      // LMP = dueDate − (280 + cycle adjustment) using local calendar days
-      lmpDate = addDaysLocal(enteredDue, -(280 + (cycleLen - 28)));
+      // Standard 280-day gestational model for due-date mode
+      cycleLen = 28;
+      lmpDate = addDaysLocal(enteredDue, -280);
       dueDate = enteredDue;
     } else if (currentMode === 'conception') {
       var concVal = document.getElementById('conceptionDate') && document.getElementById('conceptionDate').value;
@@ -1545,8 +1447,36 @@ function lsDel(key)                  { return _ls.del(key); }
       return;
     }
 
+    var ga = gestationalAgeFromLMP(lmpDate, today);
+    if (!ga) {
+      setCalcError('Your last period date appears to be in the future. Please check the date.');
+      return;
+    }
+
+    var completedWeeks = ga.completedWeeks;
+    var daysExtra = ga.daysIntoWeek;
+    var daysSinceLMP = ga.daysSinceLMP;
+
+    if (completedWeeks > 42) {
+      currentResult = null;
+      window.calculatedDueDate = null;
+      window.currentShareData = null;
+      var pastPanel = document.getElementById('resultPanel');
+      if (pastPanel) {
+        pastPanel.hidden = true;
+        pastPanel.style.display = 'none';
+      }
+      setCalcError('Past 42 weeks (' + completedWeeks + 'w ' + daysExtra + 'd) — contact your maternity unit / baby may have arrived. We do not have week pages beyond week 42.');
+      trackEvent('calculate_week', { mode: currentMode, past_term: true });
+      return;
+    }
+
     var lmpYmd = formatLocalYMD(lmpDate);
     var dueYmd = formatLocalYMD(dueDate);
+    var pageWeek = pageWeekFromCompleted(completedWeeks);
+    var daysUntilDue = calendarDaysBetween(today, dueDate);
+    var trimester = getTrimesterFromWeek(Math.max(completedWeeks, 1));
+    var progress = Math.min((daysSinceLMP / 280) * 100, 100);
 
     // Persist for returning users (localStorage) and this session (sessionStorage) — never put dates in the URL
     try {
@@ -1561,52 +1491,7 @@ function lsDel(key)                  { return _ls.del(key); }
       if (transferYmd) _ls.setRaw('pwtSavedTransfer', transferYmd);
     } catch (e) {}
     storePregnancySession(lmpYmd, dueYmd, cycleLen, { conception: conceptionYmd, transfer: transferYmd });
-
-    var ga = gestationalAgeFromLMP(lmpDate, today);
-    if (!ga) {
-      setCalcError('Your last period date appears to be in the future. Please check the date.');
-      return;
-    }
-
-    var completedWeeks = ga.completedWeeks;
-    var daysExtra = ga.daysIntoWeek;
-    var daysSinceLMP = ga.daysSinceLMP;
-
-    if (completedWeeks > 42) {
-      setCalcError('Past 42 weeks — contact your maternity unit / baby may have arrived. We do not have week pages beyond week 42.');
-      var pastPanel = document.getElementById('resultPanel');
-      if (pastPanel) {
-        pastPanel.hidden = false;
-        pastPanel.style.display = 'block';
-      }
-      var pastHeadline = document.getElementById('resultHeadline');
-      if (pastHeadline) {
-        pastHeadline.style.display = 'block';
-        pastHeadline.innerHTML =
-          '<div class="rh-week">Past 42 weeks</div>' +
-          '<div class="rh-baby">Based on your dates you are about <strong>' + completedWeeks + 'w ' + daysExtra + 'd</strong>.</div>' +
-          '<div class="rh-sub">Contact your maternity unit — your baby may already have arrived, or you may need induction planning.</div>';
-      }
-      currentResult = {
-        weekNum: completedWeeks,
-        completedWeeks: completedWeeks,
-        daysExtra: daysExtra,
-        dueDate: dueDate,
-        daysUntilDue: calendarDaysBetween(today, dueDate),
-        trimester: 3,
-        progress: 100,
-        lmpDate: lmpDate,
-        pastTerm: true
-      };
-      window.calculatedDueDate = dueDate;
-      trackEvent('calculate_week', { mode: currentMode, past_term: true });
-      return;
-    }
-
-    var pageWeek = pageWeekFromCompleted(completedWeeks);
-    var daysUntilDue = calendarDaysBetween(today, dueDate);
-    var trimester = getTrimesterFromWeek(Math.max(completedWeeks, 1));
-    var progress = Math.min((daysSinceLMP / 280) * 100, 100);
+    saveWeekNotes(pageWeek, { dueDate: dueYmd, trimester: trimester });
 
     currentResult = {
       weekNum: pageWeek,
@@ -1684,7 +1569,7 @@ function lsDel(key)                  { return _ls.del(key); }
   //  SHARE RESULT
   // ─────────────────────────────────────────────────────────
   function shareResult() {
-    if (!currentResult) return;
+    if (!currentResult || currentResult.pastTerm || currentResult.completedWeeks > 42) return;
     var cw = currentResult.completedWeeks != null ? currentResult.completedWeeks : currentResult.weekNum;
     var dd = currentResult.daysExtra != null ? currentResult.daysExtra : 0;
     var due = formatDisplayDate(currentResult.dueDate);
@@ -1693,20 +1578,25 @@ function lsDel(key)                  { return _ls.del(key); }
     if (navigator.share) {
       navigator.share({ title: 'My Pregnancy Week', text: txt }).catch(function() {});
   } else {
-      var svgIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+      var origHtml = btn ? btn.innerHTML : 'Save / Share Due Date';
       navigator.clipboard.writeText(txt).then(function() {
-        btn.innerHTML = '✓ Copied to clipboard!';
-        setTimeout(function() { btn.innerHTML = svgIcon + ' Share Your News'; }, 2500);
+        if (btn) {
+          btn.innerHTML = '✓ Copied to clipboard!';
+          setTimeout(function() { btn.innerHTML = origHtml; }, 2500);
+        }
     }).catch(function() { prompt('Copy this to share:', txt); });
   }
 }
 
-  function copyGenderResult(encodedText) {
+  function copyGenderResult(encodedText, btnEl) {
     var txt = decodeURIComponent(encodedText);
-    var btn = document.getElementById('gCopyBtn');
+    var btn = btnEl || document.getElementById('gCopyBtn');
+    var origHtml = btn ? btn.innerHTML : 'Copy';
     navigator.clipboard.writeText(txt).then(function() {
-      btn.textContent = '✓ Copied!';
-      setTimeout(function() { btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy &amp; Share'; }, 2500);
+      if (btn) {
+        btn.textContent = '✓ Copied!';
+        setTimeout(function() { btn.innerHTML = origHtml; }, 2500);
+      }
   }).catch(function() { prompt('Copy this:', txt); });
 }
 
@@ -2061,8 +1951,7 @@ function lsDel(key)                  { return _ls.del(key); }
         resultPanel.hidden = false;
         resultPanel.style.display = 'block';
         resultPanel.classList.add('reveal');
-        
-        saveWeekNotes(weekNum, { trimester: getTrimesterFromWeek(weekNum) });
+
         renderNextSteps(weekNum);
       }
       var shareRow = document.getElementById('shareRow');
@@ -2242,22 +2131,29 @@ function lsDel(key)                  { return _ls.del(key); }
   }
     var total = votes.boy + votes.girl;
     var resultEl = document.getElementById('genderResult');
-    resultEl.style.display = 'block';
-    if (total === 0) return;
+    if (total === 0) {
+      resultEl.innerHTML = '<div class="gender-breakdown" style="padding:10px 0;font-weight:600;">Please choose at least one clue (or enter heart rate / Chinese calendar age &amp; month) to see a fun result!</div>';
+      resultEl.style.display = 'block';
+      return;
+    }
     var girlPct = Math.round((votes.girl / total) * 100);
     var boyPct  = 100 - girlPct;
     var verdict = votes.girl > votes.boy ? 'girl' : votes.boy > votes.girl ? 'boy' : 'tie';
-    var html = '<div class="gender-verdict ' + verdict + '">' + (verdict === 'girl' ? '👧 Girl' : '👦 Boy') + '</div>';
+    var verdictLabel = verdict === 'girl' ? '👧 Girl' : verdict === 'boy' ? '👦 Boy' : "⚖️ It's a Tie!";
+    var html = '<div class="gender-verdict ' + verdict + '">' + verdictLabel + '</div>';
     html += '<div class="gender-meter-track"><div class="gender-meter-boy" style="width:'+boyPct+'%"></div><div class="gender-meter-girl" style="width:'+girlPct+'%"></div></div>';
     html += '<div class="gender-breakdown">Boy: ' + boyPct + '% · Girl: ' + girlPct + '%</div>';
     
     trackEvent('gender_quiz_result', { verdict: verdict });
     
-    var shareText = 'Old wives\' tales say I\'m having a ' + (verdict === 'girl' ? 'girl 👧' : 'boy 👦') + '! Try it: https://www.pregnancyweektracker.com';
+    var shareText = verdict === 'tie'
+      ? 'Old wives\' tales are split 50/50 — it\'s a tie! 👧👦 Try it: https://www.pregnancyweektracker.com/gender-predictor.html'
+      : 'Old wives\' tales say I\'m having a ' + (verdict === 'girl' ? 'girl 👧' : 'boy 👦') + '! Try it: https://www.pregnancyweektracker.com/gender-predictor.html';
     html += '<div style="display:flex;gap:10px;justify-content:center;margin-top:16px">';
-    html += '<a href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" class="tool-btn-main" style="background:#25D366;text-decoration:none">WhatsApp</a>';
-    html += '<button onclick="copyGenderResult(\'' + encodeURIComponent(shareText) + '\')" class="tool-btn-main">Copy</button></div>';
+    html += '<a href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" rel="noopener noreferrer" class="tool-btn-main" style="background:#25D366;color:#fff;text-decoration:none">WhatsApp</a>';
+    html += '<button type="button" id="gCopyBtn" onclick="copyGenderResult(\'' + encodeURIComponent(shareText) + '\', this)" class="tool-btn-main">Copy</button></div>';
     resultEl.innerHTML = html;
+    resultEl.style.display = 'block';
 }
 
   function updateSizeVisualizer(weekNum) {
@@ -2535,6 +2431,7 @@ function lsDel(key)                  { return _ls.del(key); }
   // ─────────────────────────────────────────────────────────
   var kcActive = false;
   var kcStartTime = null;
+  var kcElapsedMs = 0;
   var kcInterval = null;
   var kcHits = [];
 
@@ -2542,6 +2439,10 @@ function lsDel(key)                  { return _ls.del(key); }
     var storedKicks = _ls.getRaw('kcHits');
     if (storedKicks) {
       kcHits = JSON.parse(storedKicks);
+    }
+    var storedKcElapsed = _ls.getRaw('kcElapsedMs');
+    if (storedKcElapsed) {
+      kcElapsedMs = Math.max(0, parseInt(storedKcElapsed, 10) || 0);
     }
   } catch (e) {
     console.error('Failed to load kick counter history', e);
@@ -2569,20 +2470,39 @@ function lsDel(key)                  { return _ls.del(key); }
       ring.style.strokeDashoffset = offset;
     }
 
-    if (kcStartTime) {
-      document.getElementById('kcTimer').innerText = kcFormatTime(Date.now() - kcStartTime);
+    var timerEl = document.getElementById('kcTimer');
+    if (timerEl) {
+      if (kcActive && kcStartTime) {
+        timerEl.innerText = kcFormatTime(Date.now() - kcStartTime);
+      } else if (kcElapsedMs > 0) {
+        timerEl.innerText = kcFormatTime(kcElapsedMs);
+      } else if (kcHits.length >= 2) {
+        timerEl.innerText = kcFormatTime(kcHits[kcHits.length - 1] - kcHits[0]);
+      } else {
+        timerEl.innerText = '00:00';
+      }
+    }
+
+    var enc = document.getElementById('kcEncourage');
+    if (enc) {
+      enc.style.display = count >= 10 ? 'block' : 'none';
     }
   }
 
   function kcRecord() {
     if (!kcActive) {
+      if (kcHits.length > 0 && !window.confirm('Start a new session? This will clear your previous ' + kcHits.length + ' recorded kick(s).')) {
+        return;
+      }
       // Start new session
       kcActive = true;
       kcStartTime = Date.now();
+      kcElapsedMs = 0;
       kcHits = [];
       try {
         _ls.setRaw('kcActive', 'true');
         _ls.setRaw('kcStartTime', kcStartTime);
+        _ls.del('kcElapsedMs');
         _ls.setRaw('kcHits', JSON.stringify(kcHits));
       } catch (e) {}
       requestWakeLock();
@@ -2590,6 +2510,8 @@ function lsDel(key)                  { return _ls.del(key); }
       document.getElementById('kcBtn').innerText = 'I Felt a Kick! 🦶';
       document.getElementById('kcStopBtn').style.display = 'inline-block';
       document.getElementById('kcEncourage').style.display = 'none';
+      kcUpdateDisplay();
+      clearInterval(kcInterval);
       kcInterval = setInterval(kcUpdateDisplay, 1000);
       document.getElementById('kcHistory').innerHTML = '<div style="text-align:center;padding:10px;color:var(--text-muted);font-size:0.85rem">Session started. Tap when you feel a movement.</div>';
       trackEvent('start_kick_counter');
@@ -2631,12 +2553,16 @@ function lsDel(key)                  { return _ls.del(key); }
   function kcStop() {
     kcActive = false;
     clearInterval(kcInterval);
+    kcElapsedMs = kcStartTime ? Math.max(0, Date.now() - kcStartTime) : kcElapsedMs;
+    kcStartTime = null;
     try {
       _ls.setRaw('kcActive', 'false');
       _ls.del('kcStartTime');
+      _ls.setRaw('kcElapsedMs', String(kcElapsedMs));
     } catch (e) {}
     if (!ctActive) releaseWakeLock();
 
+    kcUpdateDisplay();
     document.getElementById('kcBtn').innerText = 'Start New Session';
     document.getElementById('kcStopBtn').style.display = 'none';
     // Keep history visible but show it's ended
@@ -2649,10 +2575,12 @@ function lsDel(key)                  { return _ls.del(key); }
     kcActive = false;
     clearInterval(kcInterval);
     kcStartTime = null;
+    kcElapsedMs = 0;
     kcHits = [];
     try {
       _ls.setRaw('kcActive', 'false');
       _ls.del('kcStartTime');
+      _ls.del('kcElapsedMs');
       _ls.del('kcHits');
     } catch (e) {}
     if (!ctActive) releaseWakeLock();
@@ -2760,24 +2688,53 @@ function lsDel(key)                  { return _ls.del(key); }
   }
 
   function check511Rule() {
-    if (ctHistoryList.length < 3) return;
-    
-    // The 5-1-1 Rule: 
-    // 5: Contractions are 5 mins apart (interval <= 6 mins)
-    // 1: Each lasts 1 full minute (duration >= 50-60s)
-    // 1: Consistent for 1 hour (check timestamps of last 3-5)
-    
-    var recent = ctHistoryList.slice(0, 4); // check last 4 for better consistency
-    var allGoodDuration = recent.every(c => c.duration >= 45000); // at least 45s (close enough to 1m)
-    var allGoodInterval = recent.every(c => !c.interval || c.interval <= 360000); // 6 mins or less apart
-    
     var alertEl = document.getElementById('ctAlert');
-    if (alertEl) {
-      if (allGoodDuration && allGoodInterval) {
+    if (!alertEl) return;
+    if (ctHistoryList.length < 3) {
+      alertEl.classList.remove('developing');
+      alertEl.style.display = 'none';
+      return;
+    }
+
+    // The 5-1-1 Rule:
+    // 5: Contractions are ~5 mins apart (interval <= 6 mins)
+    // 1: Each lasts ~1 full minute (duration >= 45s)
+    // 1: Consistent pattern for >= 1 full hour (3,600,000 ms)
+    if (ctHistoryList[0].duration < 45000) {
+      alertEl.classList.remove('developing');
+      alertEl.style.display = 'none';
+      return;
+    }
+
+    var matchCount = 1;
+    var oldestIdx = 0;
+    for (var i = 0; i < ctHistoryList.length - 1; i++) {
+      var curr = ctHistoryList[i];
+      var prev = ctHistoryList[i + 1];
+      if (curr.duration >= 45000 && curr.interval && curr.interval <= 360000 && prev.duration >= 45000) {
+        oldestIdx = i + 1;
+        matchCount++;
+      } else {
+        break;
+      }
+    }
+
+    if (matchCount >= 3) {
+      var newestEnd = ctHistoryList[0].end || ctHistoryList[0].start;
+      var spanMs = newestEnd - ctHistoryList[oldestIdx].start;
+      if (spanMs >= 3600000) {
+        alertEl.classList.remove('developing');
+        alertEl.innerHTML = '🚨 5-1-1 Rule Met: Contractions ~5 mins apart, ~1 min long for 1+ hour. It may be time to go to the hospital!';
         alertEl.style.display = 'block';
       } else {
-        alertEl.style.display = 'none';
+        var mins = Math.max(1, Math.round(spanMs / 60000));
+        alertEl.classList.add('developing');
+        alertEl.innerHTML = '⏱️ Pattern developing (' + mins + ' min so far): Keep timing — the 5-1-1 rule means this pattern continues for 1 full hour.';
+        alertEl.style.display = 'block';
       }
+    } else {
+      alertEl.classList.remove('developing');
+      alertEl.style.display = 'none';
     }
   }
 
@@ -2825,7 +2782,7 @@ function lsDel(key)                  { return _ls.del(key); }
       var card = document.getElementById('contraction-timer');
       if (card) card.classList.add('active-contraction');
       
-      var intervalSinceLast = ctLastStart ? (ctStartTime - ctLastStart) : null;
+      var intervalSinceLast = ctHistoryList.length > 0 ? (ctStartTime - ctHistoryList[0].start) : null;
       document.getElementById('ctInterval').innerText = intervalSinceLast ? ctFormatDuration(intervalSinceLast) : '--';
       
       ctLastStart = ctStartTime;
@@ -2893,33 +2850,23 @@ function lsDel(key)                  { return _ls.del(key); }
     if (label) label.innerText = 'Intensity: Gentle / Starting... 📈';
     
     document.getElementById('ctHistory').innerHTML = '';
-    document.getElementById('ctAlert').style.display = 'none';
+    var alertEl = document.getElementById('ctAlert');
+    if (alertEl) {
+      alertEl.classList.remove('developing');
+      alertEl.style.display = 'none';
+    }
   }
 
   // Render stored data on page load
   document.addEventListener('DOMContentLoaded', function() {
-    // 1. Restore Kick Counter if we had hits
-    if (kcHits.length > 0) {
-      var hist = document.getElementById('kcHistory');
-      if (hist) {
-        hist.innerHTML = '';
-        kcHits.forEach(function(timestamp, index) {
-          var d = new Date(timestamp);
-          var timeStr = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
-          var itemHtml = '<div class="history-card">' +
-            '<div class="hc-left"><span class="hc-time">Kick #' + (index + 1) + '</span><span class="hc-date">' + timeStr + '</span></div>' +
-            '<div class="hc-right">✅</div>' +
-          '</div>';
-          hist.insertAdjacentHTML('afterbegin', itemHtml);
-        });
-        kcUpdateDisplay();
-      }
-    }
-    
-    // Resume active kick timer if tab was refreshed while active
+    // 1. Restore Kick Counter state first (kcStartTime / kcElapsedMs parsed before kcUpdateDisplay)
     try {
       var activeKc = _ls.getRaw('kcActive') === 'true';
       var startKc = _ls.getRaw('kcStartTime');
+      var savedElapsedKc = _ls.getRaw('kcElapsedMs');
+      if (savedElapsedKc) {
+        kcElapsedMs = Math.max(0, parseInt(savedElapsedKc, 10) || 0);
+      }
       if (activeKc && startKc) {
         kcActive = true;
         kcStartTime = parseInt(startKc, 10);
@@ -2927,18 +2874,51 @@ function lsDel(key)                  { return _ls.del(key); }
         if (kcBtn) kcBtn.innerText = 'I Felt a Kick! 🦶';
         var kcStopBtn = document.getElementById('kcStopBtn');
         if (kcStopBtn) kcStopBtn.style.display = 'inline-block';
+        clearInterval(kcInterval);
         kcInterval = setInterval(kcUpdateDisplay, 1000);
         requestWakeLock();
+      } else if (kcHits.length > 0) {
+        var kcStoppedBtn = document.getElementById('kcBtn');
+        if (kcStoppedBtn) kcStoppedBtn.innerText = 'Start New Session';
       }
     } catch (e) {}
 
-    // 2. Restore Contraction history
+    if (kcHits.length > 0 || kcActive) {
+      var hist = document.getElementById('kcHistory');
+      if (hist) {
+        if (kcHits.length > 0) {
+          hist.innerHTML = '';
+          kcHits.forEach(function(timestamp, index) {
+            var d = new Date(timestamp);
+            var timeStr = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            var itemHtml = '<div class="history-card">' +
+              '<div class="hc-left"><span class="hc-time">Kick #' + (index + 1) + '</span><span class="hc-date">' + timeStr + '</span></div>' +
+              '<div class="hc-right">✅</div>' +
+            '</div>';
+            hist.insertAdjacentHTML('afterbegin', itemHtml);
+          });
+          if (!kcActive) {
+            hist.insertAdjacentHTML('afterbegin', '<div style="text-align:center;padding:8px;font-size:0.75rem;color:var(--text-muted);border-bottom:1px dashed #ccc;margin-bottom:10px">Session ended. Total: ' + kcHits.length + ' kicks.</div>');
+          }
+        } else if (kcActive) {
+          hist.innerHTML = '<div style="text-align:center;padding:10px;color:var(--text-muted);font-size:0.85rem">Session started. Tap when you feel a movement.</div>';
+        }
+      }
+      kcUpdateDisplay();
+    }
+
+    // 2. Restore Contraction history & latest stats
     if (ctHistoryList.length > 0) {
       var ctHist = document.getElementById('ctHistory');
       if (ctHist) {
         ctRenderHistory();
         check511Rule();
       }
+      var lastCt = ctHistoryList[0];
+      var durEl = document.getElementById('ctDuration');
+      if (durEl && lastCt) durEl.innerText = ctFormatDuration(lastCt.duration);
+      var intEl = document.getElementById('ctInterval');
+      if (intEl && lastCt) intEl.innerText = lastCt.interval ? ctFormatDuration(lastCt.interval) : '--';
     }
     
     // Resume active contraction timer if active
@@ -2959,12 +2939,13 @@ function lsDel(key)                  { return _ls.del(key); }
         var card = document.getElementById('contraction-timer');
         if (card) card.classList.add('active-contraction');
         
-        var intervalSinceLast = ctLastStart ? (ctStartTime - ctLastStart) : null;
+        var intervalSinceLast = ctHistoryList.length > 0 ? (ctStartTime - ctHistoryList[0].start) : null;
         var intervalEl = document.getElementById('ctInterval');
         if (intervalEl) {
           intervalEl.innerText = intervalSinceLast ? ctFormatDuration(intervalSinceLast) : '--';
         }
         
+        clearInterval(ctInterval);
         ctInterval = setInterval(ctUpdateDisplay, 1000);
         ctUpdateDisplay(); // Update immediately
         requestWakeLock();
@@ -3169,6 +3150,14 @@ function lsDel(key)                  { return _ls.del(key); }
   window.saveWeekNotes = saveWeekNotes;
   window.renderNextSteps = renderNextSteps;
   window.paintWeekNotes = paintWeekNotes;
+  window.copyGenderResult = copyGenderResult;
+  window.handleAffiliateImageFallback = handleAffiliateImageFallback;
+  window.validateAffiliateImage = validateAffiliateImage;
+  window.kcRecord = kcRecord;
+  window.kcStop = kcStop;
+  window.kcReset = kcReset;
+  window.ctToggle = ctToggle;
+  window.ctReset = ctReset;
 
 function addDueToCalendar() {
     if (!window.calculatedDueDate) return;
@@ -3181,7 +3170,7 @@ function addDueToCalendar() {
     var endDate = addDaysLocal(date, 1);
     var endString = endDate.getFullYear() + String(endDate.getMonth() + 1).padStart(2, '0') + String(endDate.getDate()).padStart(2, '0');
     var title = encodeURIComponent('Estimated Due Date (EDD)');
-    var details = encodeURIComponent('Babys Estimated Due Date. Remember, only 4% of babies arrive exactly on this date!');
+    var details = encodeURIComponent('Babys Estimated Due Date. Remember, only about 5% of babies arrive exactly on this date!');
     var url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + title + '&dates=' + startString + '/' + endString + '&details=' + details;
     window.open(url, '_blank');
 }
@@ -3244,6 +3233,18 @@ function addDueToCalendar() {
       return;
     }
 
+    if (ga.completedWeeks > 42) {
+      window.calculatedDueDate = null;
+      currentResult = null;
+      if (shareRow) shareRow.style.display = 'none';
+      if (statsCard) statsCard.style.display = 'none';
+      if (banner) {
+        banner.hidden = false;
+        banner.innerHTML = 'Past 42 weeks (' + ga.completedWeeks + 'w ' + ga.daysIntoWeek + 'd) — contact your maternity unit / baby may have arrived. <a href="index.html#tracker">Recalculate</a>';
+      }
+      return;
+    }
+
     var dueDate = addDaysLocal(lmpDate, 280 + (cycleLen - 28));
     window.calculatedDueDate = dueDate;
     currentResult = {
@@ -3266,10 +3267,7 @@ function addDueToCalendar() {
     var gestPhrase = formatGestationalPhrase(ga.completedWeeks, ga.daysIntoWeek);
 
     if (banner) {
-      if (ga.completedWeeks > 42) {
-        banner.hidden = false;
-        banner.innerHTML = 'Past 42 weeks (' + ga.completedWeeks + 'w ' + ga.daysIntoWeek + 'd) — contact your maternity unit / baby may have arrived. <a href="index.html#tracker">Recalculate</a>';
-      } else if (userPage !== pageWeek) {
+      if (userPage !== pageWeek) {
         banner.hidden = false;
         banner.innerHTML = 'You\'re <strong>' + gestPhrase + '</strong> pregnant (' + ga.completedWeeks + 'w ' + ga.daysIntoWeek + 'd) — <a href="' + userPage + '-weeks-pregnant.html">go to your week</a>';
       } else {

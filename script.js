@@ -1,8 +1,5 @@
 // Cookie Consent — Accept grants analytics/ads storage
-function acceptCookies() {
-  try { localStorage.setItem('cookieConsent', 'true'); } catch (e) {}
-  var banner = document.getElementById('cookieConsent');
-  if (banner) banner.classList.add('hidden');
+function grantPwtConsent() {
   if (typeof gtag === 'function') {
     gtag('consent', 'update', {
       ad_storage: 'granted',
@@ -13,23 +10,47 @@ function acceptCookies() {
   }
 }
 
-window.addEventListener('load', function () {
+function acceptCookies() {
+  try { localStorage.setItem('cookieConsent', 'true'); } catch (e) {}
   var banner = document.getElementById('cookieConsent');
-  if (!banner) return;
-  try {
-    if (localStorage.getItem('cookieConsent') === 'true') {
-      banner.classList.add('hidden');
-      if (typeof gtag === 'function') {
-        gtag('consent', 'update', {
-          ad_storage: 'granted',
-          analytics_storage: 'granted',
-          ad_user_data: 'granted',
-          ad_personalization: 'granted'
-        });
-      }
-    }
-  } catch (e) {}
-});
+  if (banner) banner.classList.add('hidden');
+  grantPwtConsent();
+}
+window.acceptCookies = acceptCookies;
+
+function initCookieBanner() {
+  var consented = false;
+  try { consented = localStorage.getItem('cookieConsent') === 'true'; } catch (e) {}
+  var banner = document.getElementById('cookieConsent');
+  if (consented) {
+    if (banner) banner.classList.add('hidden');
+    grantPwtConsent();
+    return;
+  }
+  if (!banner && document.body) {
+    banner = document.createElement('div');
+    banner.id = 'cookieConsent';
+    banner.className = 'cookie-banner';
+    banner.style.cssText = 'position:relative;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#fdf2f8;border-bottom:1px solid #f3d6e8;font-size:0.82rem;color:#4b5563;z-index:100;';
+    var p = document.createElement('p');
+    p.style.cssText = 'margin:0;color:#6b7280;font-size:0.8rem;';
+    p.innerHTML = 'We use cookies for analytics and advertising. By continuing, you accept our <a href="privacy.html" style="color:#db2777;text-decoration:underline;">Privacy Policy</a>.';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Accept';
+    btn.style.cssText = 'background:#db2777;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-weight:600;font-size:0.8rem;cursor:pointer;';
+    btn.addEventListener('click', acceptCookies);
+    banner.appendChild(p);
+    banner.appendChild(btn);
+    document.body.insertBefore(banner, document.body.firstChild);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initCookieBanner);
+} else {
+  initCookieBanner();
+}
 
 // ── Safe localStorage Wrapper ──────────────────────────────────────────────
 // Catches QuotaExceededError and private-browsing SecurityError silently.
